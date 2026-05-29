@@ -1,7 +1,7 @@
 import logging
 import traceback
 import os
-from fastapi import FastAPI
+from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel
 import pymysql
 
@@ -40,6 +40,7 @@ DB_PASS = os.getenv("DB_PASS")
 if not DB_PASS:
     raise ValueError("致命错误: 未在环境变量中检测到数据库密码 DB_PASS！")
 DB_NAME = os.getenv("DB_NAME", "retail_analytics_db")
+SECRET_API_KEY = os.getenv("API_KEY", "sk-sql-agent-2026-secure-token")
 
 logger.info("SQL 执行引擎启动完成，数据库目标: %s@%s:%s/%s", DB_USER, DB_HOST, DB_PORT, DB_NAME)
 
@@ -50,7 +51,14 @@ class SQLRequest(BaseModel):
 
 
 @app.post("/execute")
-def execute_sql(request: SQLRequest):
+def execute_sql(
+    request: SQLRequest,
+    x_api_key: str = Header(None, alias="X-API-Key")
+):
+    if x_api_key != SECRET_API_KEY:
+        logger.warning("鉴权失败！非法 API Key: %s", x_api_key)
+        raise HTTPException(status_code=401, detail="Unauthorized API Key")
+
     logger.info("收到 SQL 执行请求 | 用户原始问题: %s", request.user_query or "(未提供)")
 
     # 记录生成的 SQL
