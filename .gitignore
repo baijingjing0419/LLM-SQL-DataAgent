@@ -25,3 +25,7 @@ Thumbs.db
 
 # Docker
 docker-compose.override.yml
+
+# Application logs
+agent.log
+*.log
