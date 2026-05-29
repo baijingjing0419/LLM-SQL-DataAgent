@@ -45,4 +45,8 @@ services:
       - MYSQL_ROOT_PASSWORD=${DB_PASS}
     volumes:
       - ./init-db:/docker-entrypoint-initdb.d
+      - mysql_data:/var/lib/mysql
     restart: always
+
+volumes:
+  mysql_data:
