@@ -1,0 +1,48 @@
+version: '3.8'
+
+services:
+  # 服务一：大模型交互前端
+  sql-agent-ui:
+    build: .
+    container_name: sql-agent-ui-container
+    ports:
+      - "8501:8501"
+    volumes:                 
+      - ./:/app
+    environment:
+      - STREAMLIT_SERVER_FILE_WATCHER_TYPE=poll
+      - DIFY_API_URL=http://host.docker.internal/v1/chat-messages
+    env_file:
+      - .env
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: always
+
+  # 服务二：SQL 引擎 API（给 Dify 调用的桥梁）
+  sql-agent-api:
+    build: .
+    container_name: sql-agent-api-container
+    entrypoint: ["uvicorn", "api:app", "--host", "0.0.0.0", "--port", "8000"]
+    ports:
+      - "8000:8000"
+    volumes:                 
+      - ./:/app
+    environment:
+      - DB_HOST=sql-agent-db # 指向下面的数据库容器
+    env_file:
+      - .env
+    depends_on:
+      - sql-agent-db
+    restart: always
+
+  # 服务三：本地测试数据库
+  sql-agent-db:
+    image: mysql:8.0
+    container_name: sql-agent-db-container
+    ports:
+      - "3307:3306"
+    environment:
+      - MYSQL_ROOT_PASSWORD=${DB_PASS}
+    volumes:
+      - ./init-db:/docker-entrypoint-initdb.d
+    restart: always
